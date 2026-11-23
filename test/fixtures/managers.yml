@@ -1,0 +1,3 @@
+one:
+  email: manager@example.com
+  password_digest: <%= BCrypt::Password.create("password") %>

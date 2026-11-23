@@ -1,0 +1,99 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: training_rails_development
+    ports:
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:3.9.0
+    ports:
+      - "9092:29092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,EXTERNAL://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    profiles: ["kafka"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    command: sh -c "./bin/rails db:prepare && ./bin/rails server -b 0.0.0.0"
+    environment: &app_environment
+      RAILS_LOG_TO_STDOUT: "true"
+      DATABASE_HOST: db
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: postgres
+      TASK_CREATION_TRANSPORT: ${TASK_CREATION_TRANSPORT:-direct}
+      KAFKA_BROKERS: kafka:9092
+      GRPC_TASK_SERVER: grpc_server:50051
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/rails
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:3000/up"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  kafka_consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    command: ./bin/kafka_consumer
+    environment: *app_environment
+    volumes:
+      - .:/rails
+    depends_on:
+      web:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    profiles: ["kafka"]
+
+  grpc_server:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    command: ./bin/grpc_server
+    environment: *app_environment
+    ports:
+      - "50051:50051"
+    volumes:
+      - .:/rails
+    depends_on:
+      web:
+        condition: service_healthy
+    profiles: ["grpc"]
+
+volumes:
+  postgres_data:

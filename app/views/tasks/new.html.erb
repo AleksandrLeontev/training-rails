@@ -1,0 +1,38 @@
+<% content_for :title, "Новая задача" %>
+
+<div class="page-header">
+  <h1>Новая задача</h1>
+  <%= link_to "К списку задач", tasks_path %>
+</div>
+
+<p class="transport-note">Способ создания: <strong><%= TaskCreation.transport %></strong></p>
+
+<%= form_with model: @task, class: "form task-form" do |form| %>
+  <% if @task.errors.any? %>
+    <div class="errors">
+      <h2>Исправьте ошибки:</h2>
+      <ul>
+        <% @task.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="field">
+    <%= form.label :title, "Название" %>
+    <%= form.text_field :title, required: true %>
+  </div>
+
+  <div class="field">
+    <%= form.label :description, "Описание" %>
+    <%= form.text_area :description, rows: 6, required: true %>
+  </div>
+
+  <div class="field">
+    <%= form.label :priority, "Приоритет" %>
+    <%= form.select :priority, [["Низкий", "low"], ["Средний", "med"], ["Высокий", "high"]], selected: @task.priority || "med" %>
+  </div>
+
+  <%= form.submit "Создать задачу", class: "button" %>
+<% end %>

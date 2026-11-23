@@ -1,0 +1,16 @@
+# syntax=docker/dockerfile:1
+
+FROM docker.io/library/ruby:4.0.10
+
+WORKDIR /rails
+
+ENV BUNDLE_PATH="/usr/local/bundle" \
+    RAILS_ENV="development"
+
+COPY Gemfile Gemfile.lock ./
+RUN --mount=type=cache,target=/root/.bundle/cache bundle install --jobs 4
+
+COPY . .
+
+EXPOSE 3000 50051
+CMD ["./bin/rails", "server", "-b", "0.0.0.0"]

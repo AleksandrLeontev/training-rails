@@ -1,0 +1,40 @@
+<% content_for :title, "Задачи" %>
+
+<div class="page-header">
+  <div>
+    <h1><%= current_manager ? "Все задачи" : "Мои задачи" %></h1>
+    <p><%= current_manager ? "Задачи клиентов и менеджеров" : "Задачи, созданные вами" %></p>
+  </div>
+  <%= link_to "Новая задача", new_task_path, class: "button" %>
+</div>
+
+<% if @tasks.empty? %>
+  <p class="empty">Задач пока нет.</p>
+<% else %>
+  <div class="tasks">
+    <% @tasks.each do |task| %>
+      <article class="task-card">
+        <div class="task-card__header">
+          <h2><%= task.title %></h2>
+          <span class="priority priority--<%= task.priority %>"><%= { "low" => "Низкий", "med" => "Средний", "high" => "Высокий" }[task.priority] %></span>
+        </div>
+        <div class="task-description"><%= simple_format task.description %></div>
+        <dl class="task-meta">
+          <div><dt>Статус</dt><dd><%= { "open" => "Открыта", "in_progress" => "В работе", "solved" => "Решена" }[task.status] %></dd></div>
+          <div><dt>Создатель</dt><dd><%= task.creator.email %> (<%= task.creator_type == "Client" ? "клиент" : "менеджер" %>)</dd></div>
+          <% if task.manager %><div><dt>Исполнитель</dt><dd><%= task.manager.email %></dd></div><% end %>
+        </dl>
+
+        <% if current_manager && !task.solved? %>
+          <div class="task-actions">
+            <% if task.open? %>
+              <%= button_to "Взять в работу", take_task_path(task), method: :patch, class: "button button--secondary" %>
+            <% elsif task.manager == current_manager %>
+              <%= button_to "Отметить решённой", solve_task_path(task), method: :patch, class: "button" %>
+            <% end %>
+          </div>
+        <% end %>
+      </article>
+    <% end %>
+  </div>
+<% end %>
