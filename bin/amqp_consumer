@@ -1,0 +1,7 @@
+#!/usr/bin/env ruby
+require_relative "../config/environment"
+
+# Отдельный от Puma процесс: запускается через bin/amqp_consumer или сервис amqp_consumer в Compose.
+$stdout.sync = true
+Rails.logger = ActiveSupport::Logger.new($stdout)
+TaskCreation::AmqpConsumer.run

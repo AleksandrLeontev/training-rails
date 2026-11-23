@@ -1,4 +1,7 @@
 #!/usr/bin/env ruby
 require_relative "../config/environment"
 
+# Отдельный от Puma процесс: поднимает gRPC HTTP/2-сервер на порту 50051.
+$stdout.sync = true
+Rails.logger = ActiveSupport::Logger.new($stdout)
 TaskCreation::GrpcServer.run

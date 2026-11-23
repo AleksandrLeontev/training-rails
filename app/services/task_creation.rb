@@ -3,6 +3,6 @@ module TaskCreation
   class DeliveryError < Error; end
 
   def self.transport
-    ENV.fetch("TASK_CREATION_TRANSPORT", "direct").to_sym
+    Setting.task_creation_transport
   end
 end

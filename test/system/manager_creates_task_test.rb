@@ -2,12 +2,12 @@ require "application_system_test_case"
 
 class ManagerCreatesTaskTest < ApplicationSystemTestCase
   setup do
-    @previous_transport = ENV["TASK_CREATION_TRANSPORT"]
-    ENV["TASK_CREATION_TRANSPORT"] = "direct"
+    @previous_transport = TaskCreation.transport
+    Setting.task_creation_transport = :direct
   end
 
   teardown do
-    ENV["TASK_CREATION_TRANSPORT"] = @previous_transport
+    Setting.task_creation_transport = @previous_transport
   end
 
   test "manager signs in and creates a task" do
@@ -21,6 +21,10 @@ class ManagerCreatesTaskTest < ApplicationSystemTestCase
       click_button "Войти"
 
       assert_text "Вы вошли в систему"
+      choose "direct"
+      click_button "Применить"
+      assert_text "Транспорт изменён: direct"
+
       click_link "Новая задача"
       fill_in "Название", with: "Проверить работу площадки"
       fill_in "Описание", with: "Проверить создание задачи менеджером"

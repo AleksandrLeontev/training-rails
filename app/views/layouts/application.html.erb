@@ -25,6 +25,17 @@
   <body>
     <header class="site-header">
       <%= link_to "Task Board", root_path, class: "brand" %>
+      <% if current_user %>
+        <% current_transport = TaskCreation.transport %>
+        <%= form_with url: transport_setting_path, method: :patch, class: "transport-switcher" do %>
+          <span>Создание задач:</span>
+          <% Setting::TASK_CREATION_TRANSPORTS.each do |transport| %>
+            <%= radio_button_tag :task_creation_transport, transport, current_transport == transport.to_sym, id: "transport_#{transport}" %>
+            <%= label_tag "transport_#{transport}", transport %>
+          <% end %>
+          <%= submit_tag "Применить", class: "transport-switcher__submit" %>
+        <% end %>
+      <% end %>
       <nav>
         <% if current_user %>
           <span><%= current_user.email %> · <%= current_manager ? "менеджер" : "клиент" %></span>

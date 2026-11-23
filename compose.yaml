@@ -15,6 +15,7 @@ services:
       timeout: 3s
       retries: 20
 
+  # Один Kafka-брокер в режиме KRaft (без ZooKeeper). Запускается вместе со всем стеком.
   kafka:
     image: apache/kafka:3.9.0
     ports:
@@ -32,26 +33,55 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
-    profiles: ["kafka"]
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"]
       interval: 5s
       timeout: 5s
       retries: 20
 
+  # Web-интерфейс для просмотра topics, сообщений, партиций и consumer groups Kafka.
+  kafka_ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    ports:
+      - "8080:8080"
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  # RabbitMQ также предоставляет management UI на хостовом порту 15672.
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: tasks
+      RABBITMQ_DEFAULT_PASS: tasks
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
   web:
     build:
       context: .
       dockerfile: Dockerfile.dev
-    command: sh -c "./bin/rails db:prepare && ./bin/rails server -b 0.0.0.0"
+    command: sh -c "rm -f tmp/pids/server.pid && ./bin/rails db:prepare && ./bin/rails db:seed && ./bin/rails server -b 0.0.0.0"
     environment: &app_environment
       RAILS_LOG_TO_STDOUT: "true"
       DATABASE_HOST: db
       DATABASE_USERNAME: postgres
       DATABASE_PASSWORD: postgres
-      TASK_CREATION_TRANSPORT: ${TASK_CREATION_TRANSPORT:-direct}
+      # Внутри Docker-сети обращаемся к брокеру и gRPC-серверу по именам их сервисов.
       KAFKA_BROKERS: kafka:9092
       GRPC_TASK_SERVER: grpc_server:50051
+      RABBITMQ_URL: amqp://tasks:tasks@rabbitmq:5672
     ports:
       - "3000:3000"
     volumes:
@@ -65,6 +95,7 @@ services:
       timeout: 5s
       retries: 30
 
+  # Отдельный долгоживущий процесс, который читает tasks.create и пишет задачи в PostgreSQL.
   kafka_consumer:
     build:
       context: .
@@ -78,8 +109,23 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
-    profiles: ["kafka"]
 
+  # AMQP consumer подтверждает сообщение RabbitMQ только после сохранения задачи.
+  amqp_consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    command: ./bin/amqp_consumer
+    environment: *app_environment
+    volumes:
+      - .:/rails
+    depends_on:
+      web:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  # Отдельный gRPC HTTP/2-сервер. Web вызывает его по адресу grpc_server:50051.
   grpc_server:
     build:
       context: .
@@ -93,7 +139,24 @@ services:
     depends_on:
       web:
         condition: service_healthy
-    profiles: ["grpc"]
+    healthcheck:
+      test: ["CMD", "ruby", "-rsocket", "-e", "TCPSocket.new('localhost', 50051).close"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # gRPC UI использует наш proto-файл, поэтому reflection на сервере не требуется.
+  grpc_ui:
+    image: fullstorydev/grpcui:latest
+    command: ["-plaintext", "-import-path", "/rails/proto", "-proto", "/rails/proto/tasks.proto", "-port", "8080", "grpc_server:50051"]
+    ports:
+      - "8081:8080"
+    volumes:
+      - .:/rails
+    depends_on:
+      grpc_server:
+        condition: service_healthy
 
 volumes:
   postgres_data:
+  rabbitmq_data:

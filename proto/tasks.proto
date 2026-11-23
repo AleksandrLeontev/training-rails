@@ -2,11 +2,14 @@ syntax = "proto3";
 
 package tasks;
 
+// Unary RPC: один CreateTaskRequest -> один CreateTaskResponse.
+// Из этого описания grpc-tools генерирует Ruby-классы клиента и сервера.
 service TaskService {
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
 }
 
 message CreateTaskRequest {
+  // id генерирует web-приложение. Сервер использует его для защиты от дубликатов.
   string id = 1;
   string title = 2;
   string description = 3;
@@ -17,5 +20,6 @@ message CreateTaskRequest {
 
 message CreateTaskResponse {
   string id = 1;
+  // false означает, что задача с таким UUID уже существовала.
   bool created = 2;
 }

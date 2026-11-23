@@ -18,6 +18,7 @@ class TasksController < ApplicationController
     @task = Task.new(task_params.merge(creator: current_user))
 
     if @task.valid?
+      # Publisher выберет direct, Kafka, AMQP или gRPC по текущему значению из таблицы settings.
       TaskCreation::Publisher.publish(
         @task.attributes.merge("creator_type" => current_user.class.name, "creator_id" => current_user.id)
       )

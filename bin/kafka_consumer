@@ -1,4 +1,7 @@
 #!/usr/bin/env ruby
 require_relative "../config/environment"
 
+# Отдельный от Puma процесс: запускается через bin/kafka_consumer или сервис kafka_consumer в Compose.
+$stdout.sync = true
+Rails.logger = ActiveSupport::Logger.new($stdout)
 TaskCreation::KafkaConsumer.run

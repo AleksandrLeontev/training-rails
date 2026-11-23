@@ -15,8 +15,13 @@ a { color: #3157d5; }
   display: flex;
   justify-content: space-between;
   padding: 1rem max(1.5rem, calc((100% - 1100px) / 2));
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 .site-header nav { align-items: center; display: flex; gap: 1rem; }
+.transport-switcher { align-items: center; display: flex; flex-wrap: wrap; gap: .45rem; font-size: .85rem; }
+.transport-switcher__submit { background: #cbd5ff; border: 0; border-radius: .35rem; cursor: pointer; font: inherit; padding: .3rem .55rem; }
+.transport-switcher input { margin: 0; }
 .brand { color: white; font-size: 1.25rem; font-weight: 750; text-decoration: none; }
 .container { margin: 2.5rem auto; max-width: 1100px; padding: 0 1.5rem; }
 .page-header { align-items: center; display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }

@@ -4,6 +4,7 @@ Rails.application.routes.draw do
   get "login", to: "sessions#new"
   post "session", to: "sessions#create"
   delete "session", to: "sessions#destroy"
+  patch "settings/transport", to: "transport_settings#update", as: :transport_setting
 
   resources :tasks, only: %i[index new create] do
     member do
