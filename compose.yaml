@@ -78,6 +78,10 @@ services:
       DATABASE_HOST: db
       DATABASE_USERNAME: postgres
       DATABASE_PASSWORD: postgres
+      # Внутри Docker-сети PostgreSQL слушает стандартный порт 5432.
+      # Переопределяем DATABASE_PORT из .env (5433 — это порт, опубликованный на хосте),
+      # потому что dotenv-rails подхватывает .env из примонтированного каталога проекта.
+      DATABASE_PORT: "5432"
       # Внутри Docker-сети обращаемся к брокеру и gRPC-серверу по именам их сервисов.
       KAFKA_BROKERS: kafka:9092
       GRPC_TASK_SERVER: grpc_server:50051
