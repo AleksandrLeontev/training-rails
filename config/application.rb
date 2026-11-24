@@ -16,7 +16,9 @@ module TrainingRails
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks])
+    # lib/grpc содержит сгенерированные protobuf-файлы, которые определяют
+    # модуль Tasks, а не Grpc::*, — они подключаются явными require.
+    config.autoload_lib(ignore: %w[assets tasks grpc])
 
     # Configuration for the application, engines, and railties goes here.
     #
